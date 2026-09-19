@@ -1,6 +1,6 @@
 # ADR 0003 — Simulador determinista con semilla y reloj inyectable
 
-- **Estado:** borrador — pendiente de revisión y firma de Jesus Cardozo
+- **Estado:** aceptado el 2026-09-20 por Jesus Cardozo
 - **Fecha:** 2026-09-20
 - **Hito:** H1
 

@@ -1,6 +1,6 @@
 # ADR 0004 — SQLite frente a memoria o Postgres para este tamaño
 
-- **Estado:** borrador — pendiente de revisión y firma de Jesus Cardozo
+- **Estado:** aceptado el 2026-09-20 por Jesus Cardozo
 - **Fecha:** 2026-09-20
 - **Hito:** H1
 
