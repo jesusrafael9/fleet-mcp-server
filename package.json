@@ -1,0 +1,45 @@
+{
+  "name": "fleet-mcp-server",
+  "version": "0.0.0",
+  "description": "MCP server exposing a simulated truck-fleet logistics domain with scoped permissions, two-step confirmation and audit log",
+  "license": "MIT",
+  "author": "Jesus Cardozo",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev:stdio": "tsx src/transports/stdio.ts",
+    "dev:http": "node -e \"console.error('dev:http is not available yet (milestone H5)'); process.exit(1)\"",
+    "seed": "tsx src/store/seed.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "audit:tail": "node -e \"console.error('audit:tail is not available yet (milestone H3)'); process.exit(1)\""
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "better-sqlite3": "^13.0.3",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^24.13.6",
+    "eslint": "^10.11.0",
+    "eslint-config-prettier": "^10.1.8",
+    "prettier": "^3.9.8",
+    "tsx": "^4.23.13",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.70.0",
+    "vitest": "^5.0.1"
+  },
+  "allowScripts": {
+    "better-sqlite3@13.0.3": true,
+    "esbuild@0.28.2": true
+  }
+}
