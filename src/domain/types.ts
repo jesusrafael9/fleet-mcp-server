@@ -7,6 +7,12 @@ export interface TemperatureRange {
   maxC: number;
 }
 
+export interface Depot {
+  name: string;
+  lat: number;
+  lon: number;
+}
+
 export interface Truck {
   id: string;
   plate: string;
@@ -88,6 +94,7 @@ export interface FleetWorld {
   seed: number;
   epoch: IsoTimestamp;
   days: number;
+  depot: Depot;
   trucks: Truck[];
   drivers: Driver[];
   shifts: Shift[];

@@ -90,6 +90,7 @@ export function generateFleet(options: GenerateOptions): FleetWorld {
     seed,
     epoch: iso(epochMs),
     days,
+    depot: { ...DEPOT },
     trucks,
     drivers,
     shifts,
