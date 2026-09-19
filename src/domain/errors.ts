@@ -14,3 +14,39 @@ export abstract class DomainError extends Error {
 export class InvalidRouteError extends DomainError {
   readonly code = 'invalid_route';
 }
+
+export class TruckNotFoundError extends DomainError {
+  readonly code = 'truck_not_found';
+
+  constructor(truckId: string) {
+    super(`truck ${truckId} does not exist`);
+  }
+}
+
+export class DriverNotFoundError extends DomainError {
+  readonly code = 'driver_not_found';
+
+  constructor(driverId: string) {
+    super(`driver ${driverId} does not exist`);
+  }
+}
+
+export class NotRefrigeratedError extends DomainError {
+  readonly code = 'not_refrigerated';
+
+  constructor(truckId: string) {
+    super(`truck ${truckId} is not refrigerated and has no temperature readings`);
+  }
+}
+
+export class InvalidRangeError extends DomainError {
+  readonly code = 'invalid_range';
+}
+
+export class InvalidWeekError extends DomainError {
+  readonly code = 'invalid_week';
+
+  constructor() {
+    super('week must be an existing ISO week, formatted as YYYY-Www');
+  }
+}

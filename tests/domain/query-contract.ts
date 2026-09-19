@@ -39,7 +39,9 @@ const assignedTruckId = must(assignedRoute.truckId, 'truck of the assigned route
 const firstStop = must(assignedRoute.stops[0], 'first stop');
 const secondStop = must(assignedRoute.stops[1], 'second stop');
 /** An instant halfway through the first leg of `assignedRoute`. */
-const midFirstLeg = new Date((Date.parse(firstStop.departAt) + Date.parse(secondStop.arriveAt)) / 2);
+const midFirstLeg = new Date(
+  (Date.parse(firstStop.departAt) + Date.parse(secondStop.arriveAt)) / 2,
+);
 
 const reefer = must(
   world.trucks.find((t) => t.refrigerated),
@@ -96,7 +98,11 @@ export function describeQueryContract(
         const status = getTruckStatus(repo, midFirstLeg, assignedTruckId);
         expect(status.status).toBe('en_route');
         expect(status.speedKmh).toBeGreaterThan(0);
-        expect(status.route).toMatchObject({ id: assignedRoute.id, state: 'moving', nextStopSeq: 1 });
+        expect(status.route).toMatchObject({
+          id: assignedRoute.id,
+          state: 'moving',
+          nextStopSeq: 1,
+        });
         expect(status.driver?.id).toBe(assignedRoute.driverId);
         expect(status.position.lat).not.toBe(firstStop.lat);
       });
@@ -242,7 +248,9 @@ export function describeQueryContract(
       it('hides acknowledged alerts with openOnly', () => {
         const acknowledged = {
           ...world,
-          alerts: world.alerts.map((a) => (a.id === longAlert.id ? { ...a, acknowledged: true } : a)),
+          alerts: world.alerts.map((a) =>
+            a.id === longAlert.id ? { ...a, acknowledged: true } : a,
+          ),
         };
         const alerts = listTemperatureAlerts(makeRepository(acknowledged), afterWindow, {
           openOnly: true,
