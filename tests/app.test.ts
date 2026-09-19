@@ -11,9 +11,9 @@ const realClock = (): FixedClock => new FixedClock(new Date('2031-07-01T08:00:00
 describe('buildApp', () => {
   it('refuses to start on a database that has not been seeded', () => {
     const db = openDatabase(':memory:');
-    expect(() => buildApp({ db, systemClock: realClock(), onInternalError: () => undefined })).toThrow(
-      NotSeededError,
-    );
+    expect(() =>
+      buildApp({ db, systemClock: realClock(), onInternalError: () => undefined }),
+    ).toThrow(NotSeededError);
   });
 
   it('starts the simulated clock inside the seeded window and lets it run in real time', () => {
