@@ -43,7 +43,11 @@ export async function connectTestClient(context: ToolContext): Promise<TestClien
         };
       } catch (error) {
         // Some SDK versions reject invalid arguments as a protocol error instead of a tool error.
-        return { isError: true, data: undefined, text: error instanceof Error ? error.message : '' };
+        return {
+          isError: true,
+          data: undefined,
+          text: error instanceof Error ? error.message : '',
+        };
       }
     },
   };

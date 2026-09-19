@@ -251,7 +251,7 @@ describe('list_temperature_alerts', () => {
     const noisy = {
       ...world,
       alerts: world.alerts.map((a, i) =>
-        i === 0 ? { ...a, note: `line one [31m\nline two ${'x'.repeat(2000)}` } : a,
+        i === 0 ? { ...a, note: `line one\u0000\u001b[31m\nline two ${'x'.repeat(2000)}` } : a,
       ),
     };
     const fleet = await connect({ world: noisy });
@@ -260,7 +260,7 @@ describe('list_temperature_alerts', () => {
     const note = alerts.find((a) => a.id === world.alerts[0]?.id)?.untrusted_text.note ?? '';
     expect(note.length).toBeLessThanOrEqual(500);
     // eslint-disable-next-line no-control-regex
-    expect(note).not.toMatch(/[ -]/);
+    expect(note).not.toMatch(/[\u0000-\u001f\u007f]/);
     expect(note.startsWith('line one')).toBe(true);
   });
 });
