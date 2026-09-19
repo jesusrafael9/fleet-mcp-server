@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { listRoutes } from '../../domain/queries/routes.js';
 import type { ToolContext } from '../context.js';
 import { READ_ONLY, respond } from '../respond.js';
-import { isoDate } from '../schemas.js';
+import { idOut, isoDate } from '../schemas.js';
 import { untrusted, UNTRUSTED_TEXT_NOTICE, untrustedNotice } from '../untrusted.js';
 
 const NAME = 'list_routes';
@@ -20,8 +20,8 @@ const output = z.object({
       id: z.string(),
       status: z.enum(['unassigned', 'planned', 'in_progress', 'completed']),
       requires_refrigeration: z.boolean(),
-      truck_id: z.string().nullable(),
-      driver_id: z.string().nullable(),
+      truck_id: idOut.nullable(),
+      driver_id: idOut.nullable(),
       stops: z.array(
         z.object({
           seq: z.number().int(),

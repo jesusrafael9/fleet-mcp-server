@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { listTrucks } from '../../domain/queries/trucks.js';
 import type { ToolContext } from '../context.js';
 import { READ_ONLY, respond } from '../respond.js';
-import { truckStatus } from '../schemas.js';
+import { idOut, truckStatus } from '../schemas.js';
 
 const NAME = 'list_trucks';
 
@@ -22,8 +22,8 @@ const output = z.object({
       model: z.string(),
       refrigerated: z.boolean(),
       status: truckStatus,
-      route_id: z.string().nullable(),
-      driver_id: z.string().nullable(),
+      route_id: idOut.nullable(),
+      driver_id: idOut.nullable(),
     }),
   ),
 });

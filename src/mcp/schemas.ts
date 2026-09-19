@@ -37,3 +37,10 @@ export const isoWeek = z
 export const truckStatus = z.enum(['en_route', 'idle', 'maintenance']);
 
 export const temperatureRange = z.object({ min: z.number(), max: z.number() });
+
+// Output building blocks. Bounding the length is accurate, and it also makes
+// Zod publish nullable fields as `anyOf` with single types: a bare
+// `string | null` becomes `type: ["string", "null"]`, which some MCP clients
+// cannot read.
+export const idOut = z.string().max(32);
+export const timestampOut = z.string().max(40);

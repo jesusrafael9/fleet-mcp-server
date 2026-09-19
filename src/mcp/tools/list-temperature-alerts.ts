@@ -3,8 +3,13 @@ import { z } from 'zod';
 import { listTemperatureAlerts } from '../../domain/queries/temperature.js';
 import type { ToolContext } from '../context.js';
 import { READ_ONLY, respond } from '../respond.js';
-import { timestamp } from '../schemas.js';
-import { untrusted, UNTRUSTED_TEXT_NOTICE, untrustedNotice } from '../untrusted.js';
+import { timestamp, timestampOut } from '../schemas.js';
+import {
+  MAX_UNTRUSTED_TEXT_LENGTH,
+  untrusted,
+  UNTRUSTED_TEXT_NOTICE,
+  untrustedNotice,
+} from '../untrusted.js';
 
 const NAME = 'list_temperature_alerts';
 
@@ -23,13 +28,13 @@ const output = z.object({
       truck_id: z.string(),
       severity: z.enum(['warning', 'critical']),
       started_at: z.string(),
-      ended_at: z.string().nullable(),
+      ended_at: timestampOut.nullable(),
       ongoing: z.boolean(),
       duration_min: z.number().int(),
       peak_c: z.number(),
       max_deviation_c: z.number(),
       acknowledged: z.boolean(),
-      untrusted_text: z.object({ note: z.string().nullable() }),
+      untrusted_text: z.object({ note: z.string().max(MAX_UNTRUSTED_TEXT_LENGTH).nullable() }),
     }),
   ),
 });

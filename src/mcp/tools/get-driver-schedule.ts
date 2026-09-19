@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { getDriverSchedule } from '../../domain/queries/drivers.js';
 import type { ToolContext } from '../context.js';
 import { READ_ONLY, respond } from '../respond.js';
-import { driverId, isoWeek } from '../schemas.js';
+import { driverId, idOut, isoWeek } from '../schemas.js';
 import { untrusted, UNTRUSTED_TEXT_NOTICE, untrustedNotice } from '../untrusted.js';
 
 const NAME = 'get_driver_schedule';
@@ -28,7 +28,7 @@ const output = z.object({
         routes: z.array(
           z.object({
             id: z.string(),
-            truck_id: z.string().nullable(),
+            truck_id: idOut.nullable(),
             depart_at: z.string(),
             end_at: z.string(),
             delivery_stops: z.number().int(),
