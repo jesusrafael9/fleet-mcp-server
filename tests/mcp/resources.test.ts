@@ -18,12 +18,18 @@ const INTERNAL_ERROR = -32603;
 const connect = (overrides: Partial<TestContextOptions> = {}): Promise<TestClient> =>
   connectTestClient(testContext({ world, now: NOON_WEDNESDAY, ...overrides }));
 
+/** Text of a resource content block; fails the test if the block is binary. */
+function textOf(content: { text: string } | { blob: string } | undefined): string {
+  if (!content || !('text' in content)) throw new Error('expected a text resource');
+  return content.text;
+}
+
 async function readJson(fleet: TestClient, uri: string): Promise<Record<string, unknown>> {
   const { contents } = await fleet.client.readResource({ uri });
   expect(contents).toHaveLength(1);
   const [content] = contents;
   expect(content).toMatchObject({ uri, mimeType: 'application/json' });
-  return JSON.parse(String(content?.text)) as Record<string, unknown>;
+  return JSON.parse(textOf(content)) as Record<string, unknown>;
 }
 
 async function readError(
@@ -166,7 +172,7 @@ describe('fleet://alerts/open', () => {
   it('carries the instruction-like note as labelled data, in one place only', async () => {
     const fleet = await connect({ now: END_OF_WINDOW });
     const { contents } = await fleet.client.readResource({ uri: 'fleet://alerts/open' });
-    const text = String(contents[0]?.text);
+    const text = textOf(contents[0]);
     expect(text.split(UNTRUSTED_NOTE_SAMPLE)).toHaveLength(2);
 
     const { alerts } = JSON.parse(text) as {

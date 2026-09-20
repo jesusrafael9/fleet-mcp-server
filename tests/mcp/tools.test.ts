@@ -3,8 +3,8 @@ import type { FleetRepository } from '../../src/domain/repository.js';
 import type { FleetWorld } from '../../src/domain/types.js';
 import { UNTRUSTED_TEXT_NOTICE } from '../../src/mcp/untrusted.js';
 import { UNTRUSTED_NOTE_SAMPLE } from '../../src/simulator/catalog.js';
-import { FixedClock } from '../../src/simulator/clock.js';
 import { generateFleet } from '../../src/simulator/generate.js';
+import { testContext } from '../helpers/context.js';
 import { connectTestClient, type TestClient } from '../helpers/mcp-client.js';
 import { WorldRepository } from '../helpers/world-repository.js';
 
@@ -21,11 +21,13 @@ const driverOf = (id: string | null | undefined): string =>
 const connect = (
   overrides: { world?: FleetWorld; now?: Date; repo?: FleetRepository } = {},
 ): Promise<TestClient> =>
-  connectTestClient({
-    repo: overrides.repo ?? new WorldRepository(overrides.world ?? world),
-    clock: new FixedClock(overrides.now ?? END_OF_WINDOW),
-    onInternalError: () => undefined,
-  });
+  connectTestClient(
+    testContext({
+      world: overrides.world ?? world,
+      now: overrides.now ?? END_OF_WINDOW,
+      ...(overrides.repo ? { repo: overrides.repo } : {}),
+    }),
+  );
 
 describe('tool catalogue', () => {
   it('lists exactly the six read tools, each described, typed and marked read-only', async () => {
@@ -114,11 +116,9 @@ describe('internal failures', () => {
     repo.listTrucks = () => {
       throw new Error('SQLITE_CORRUPT: /app/data/fleet.db is malformed');
     };
-    const fleet = await connectTestClient({
-      repo,
-      clock: new FixedClock(END_OF_WINDOW),
-      onInternalError,
-    });
+    const fleet = await connectTestClient(
+      testContext({ world, now: END_OF_WINDOW, repo, onInternalError }),
+    );
 
     const outcome = await fleet.call('list_trucks');
     expect(outcome.isError).toBe(true);

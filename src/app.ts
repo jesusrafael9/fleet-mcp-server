@@ -1,8 +1,11 @@
 import type { Database } from 'better-sqlite3';
+import { toIsoDate } from './domain/dates.js';
 import type { ToolContext } from './mcp/context.js';
 import { type Clock, SimulatedClock } from './simulator/clock.js';
 import { readSeedInfo, type SeedInfo } from './store/seed-info.js';
 import { SqliteFleetRepository } from './store/sqlite-repository.js';
+
+const DAY_MS = 86_400_000;
 
 /**
  * Where simulated time starts, counted from the seeded epoch: the third day at
@@ -34,12 +37,17 @@ export function buildApp(options: AppOptions): App {
   const seedInfo = readSeedInfo(options.db);
   if (!seedInfo) throw new NotSeededError();
 
-  const startAt = new Date(Date.parse(seedInfo.epoch) + CLOCK_START_OFFSET_MS);
+  const epochMs = Date.parse(seedInfo.epoch);
+  const startAt = new Date(epochMs + CLOCK_START_OFFSET_MS);
   return {
     seedInfo,
     context: {
       repo: new SqliteFleetRepository(options.db),
       clock: new SimulatedClock(startAt, options.systemClock),
+      window: {
+        firstDate: toIsoDate(new Date(epochMs)),
+        lastDate: toIsoDate(new Date(epochMs + (seedInfo.days - 1) * DAY_MS)),
+      },
       onInternalError: options.onInternalError,
     },
   };
