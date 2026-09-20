@@ -25,6 +25,7 @@ describe('buildApp', () => {
     const start = EPOCH.getTime() + CLOCK_START_OFFSET_MS;
     expect(app.context.clock.now().getTime()).toBe(start);
     expect(app.seedInfo).toEqual({ seed: 42, epoch: EPOCH.toISOString(), days: 7 });
+    expect(app.context.window).toEqual({ firstDate: '2026-03-02', lastDate: '2026-03-08' });
 
     systemClock.advanceMinutes(30);
     expect(app.context.clock.now().getTime()).toBe(start + 30 * 60_000);
