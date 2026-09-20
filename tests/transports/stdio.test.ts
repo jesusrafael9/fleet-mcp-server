@@ -27,7 +27,7 @@ describe('stdio transport (real child process)', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('speaks MCP over stdin/stdout: handshake, tool listing and a tool call', async () => {
+  it('speaks MCP over stdin/stdout: handshake, tools, resources and prompts', async () => {
     const dbPath = join(dir, 'seeded.db');
     const db = openDatabase(dbPath);
     seedDatabase(db, generateFleet({ seed: 42, epoch: new Date('2026-01-05T00:00:00.000Z') }));
@@ -51,6 +51,24 @@ describe('stdio transport (real child process)', () => {
       const result = await client.callTool({ name: 'list_trucks', arguments: {} });
       expect(result.isError).not.toBe(true);
       expect(result.structuredContent).toMatchObject({ count: 12 });
+
+      const { resources } = await client.listResources();
+      expect(resources).toHaveLength(20);
+      const { resourceTemplates } = await client.listResourceTemplates();
+      expect(resourceTemplates).toHaveLength(2);
+      const { contents } = await client.readResource({ uri: 'fleet://alerts/open' });
+      expect(contents[0]).toMatchObject({
+        uri: 'fleet://alerts/open',
+        mimeType: 'application/json',
+      });
+
+      const { prompts } = await client.listPrompts();
+      expect(prompts.map((p) => p.name).sort()).toEqual([
+        'daily_fleet_briefing',
+        'investigate_temperature_excursion',
+      ]);
+      const briefing = await client.getPrompt({ name: 'daily_fleet_briefing' });
+      expect(briefing.messages).toHaveLength(1);
     } finally {
       await client.close();
     }
