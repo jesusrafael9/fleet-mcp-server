@@ -1,8 +1,8 @@
 # fleet-mcp-server
 
-> An MCP (Model Context Protocol) server that exposes a **simulated truck-fleet logistics domain** — GPS positions, reefer temperatures, routes, deliveries and driver schedules — as tools an AI agent can call safely.
+> An MCP (Model Context Protocol) server that exposes a **simulated truck-fleet logistics domain** — GPS positions, reefer temperatures, routes, deliveries and driver schedules — as tools, resources and prompts an AI agent can use safely.
 
-**Status:** milestone 1 of 5 done — deterministic simulator and six read-only tools over stdio. This README only describes what works today; the full plan (permission scopes, audit log, write tools with two-step confirmation, HTTP transport) is in [SPEC.md](SPEC.md).
+**Status:** milestone 2 of 5 done — deterministic simulator, six read-only tools, three resources and two prompts over stdio. This README only describes what works today; the full plan (permission scopes, audit log, write tools with two-step confirmation, HTTP transport) is in [SPEC.md](SPEC.md).
 
 ## Why
 
@@ -28,6 +28,21 @@ This project answers those questions on a realistic domain, one milestone at a t
 
 All six are read-only (`readOnlyHint`), validate their input with strict Zod schemas and publish an output schema.
 
+| Resource | Content |
+|---|---|
+| `fleet://trucks/{id}` | State of one truck — same payload as `get_truck_status`. Lists the 12 trucks |
+| `fleet://routes/{date}` | Routes of one day — same payload as `list_routes`. Lists the 7 simulated days |
+| `fleet://alerts/open` | Alerts nobody has acknowledged — same payload as `list_temperature_alerts` with `open_only` |
+
+| Prompt | Arguments | What it does |
+|---|---|---|
+| `daily_fleet_briefing` | — | Morning briefing: fleet status, today's routes, open alerts, what needs attention |
+| `investigate_temperature_excursion` | `truck_id` | Step-by-step investigation of one refrigerated truck, with ready-to-use tool arguments (last 24 hours, today's date, current ISO week) |
+
+Template variables and the prompt argument support completion (the prompt only suggests refrigerated trucks).
+
+**Tool, resource or prompt?** They differ in _who decides_ to use them. A **tool** is called by the model when it judges it useful. A **resource** is addressable data that the _user_ attaches to the conversation (`@fleet:fleet://trucks/T-07`). A **prompt** is a workflow the _user_ starts on purpose (`/mcp__fleet__daily_fleet_briefing`). That is why each resource returns exactly the payload of its equivalent tool — one source of truth, built in `src/mcp/views` — and why prompts contain instructions but no data.
+
 **The simulator.** 12 trucks (5 refrigerated, target 2–8 °C, 2 in the workshop), 10 drivers with weekly shifts, 8 routes a day (2 left unassigned), and a temperature reading every 5 minutes with occasional excursions that raise alerts. Everything is a pure function of `FLEET_SEED`: the same seed always gives the same fleet, byte for byte, and no test depends on the real time.
 
 **Simulated time.** The server runs _inside_ the generated week: its clock starts on the third day at 10:00 UTC and then advances in real time. Nothing from the future is visible — an excursion that is still going on reports only the duration and peak observed so far. Every response carries `as_of`, the simulated instant it refers to.
@@ -36,14 +51,14 @@ All six are read-only (`readOnlyHint`), validate their input with strict Zod sch
 
 ```mermaid
 flowchart LR
-  C["MCP client<br/>(Claude Code, Inspector…)"] -- stdio --> S["MCP layer<br/>one file per tool · Zod in/out"]
+  C["MCP client<br/>(Claude Code, Inspector…)"] -- stdio --> S["MCP layer<br/>tools · resources · prompts<br/>one file each · Zod in/out"]
   S --> D["Domain<br/>queries · typed errors"]
   D --> R[("FleetRepository<br/>SQLite")]
   SIM["Deterministic simulator<br/>seed + injectable clock"] -- "npm run seed" --> R
 ```
 
 - `src/domain` and `src/simulator` know nothing about MCP (enforced by an ESLint rule).
-- Tool handlers are thin: validate → call one domain query → shape the output.
+- Handlers are thin: validate → call one domain query → shape the output. Tools and resources share their payload builders (`src/mcp/views`).
 - The domain defines the `FleetRepository` contract; the same test suite runs against the SQLite implementation and an in-memory one, so they cannot drift apart.
 
 ## Security model (so far)
@@ -59,9 +74,10 @@ flowchart LR
   }
   ```
 
+- **Prompts are a trust boundary.** A prompt reaches the model as a _user_ message, the most trusted position there is, so prompts never embed fleet data: only instructions, a validated id and server-computed dates. Tests check that no driver, customer or stop name and no alert note ever appears in a prompt, that a crafted `truck_id` is rejected before it reaches the text, and that prompts only mention tools the server really offers.
 - **Strict inputs.** Unknown arguments are rejected; ids, dates and weeks have fixed formats; history ranges are limited to 7 days and 500 points.
-- **No internals leak.** Domain errors return a stable `code` and a safe message; anything unexpected is logged for the operator and the client only sees `internal_error`. Output passes through its schema, so undeclared fields are dropped.
-- **No shell, filesystem or network access from tools.** A tool only receives a repository and a clock.
+- **No internals leak.** Domain errors return a stable `code` and a safe message (tools as `isError` results; resources and prompts as protocol errors, with `-32002` for a resource that does not exist); anything unexpected is logged for the operator and the client only sees `internal_error`. Output passes through its schema, so undeclared fields are dropped.
+- **No shell, filesystem or network access.** Tools, resources and prompts only receive a repository, a clock and the dates of the simulated window.
 - No secrets in the repo; SQL always uses bound parameters.
 
 ## Quickstart
@@ -103,7 +119,11 @@ Through the dev container:
 claude mcp add --transport stdio fleet -- "$(pwd)/dev.sh" node dist/transports/stdio.js
 ```
 
-Then ask, for example: _"Which refrigerated trucks had temperature problems this week, and who was driving?"_
+Then, inside Claude Code:
+
+- ask a question and let the model pick the tools: _"Which refrigerated trucks had temperature problems this week, and who was driving?"_
+- attach a resource with an `@` mention: `@fleet:fleet://alerts/open` or `@fleet:fleet://trucks/T-07` (type `@` to browse them)
+- run a prompt as a command: `/mcp__fleet__daily_fleet_briefing`, or `/mcp__fleet__investigate_temperature_excursion T-07`
 
 ### Try it with the MCP Inspector
 
@@ -139,6 +159,6 @@ License: MIT.
 
 Servidor **MCP** que expone un dominio **simulado** de logística de flotas (GPS, temperatura de camiones refrigerados, rutas, entregas y calendarios de conductores) como _tools_ que un agente de IA puede usar con seguridad.
 
-**Estado:** hito 1 de 5. Funcionan el simulador determinista (misma semilla, mismos datos) y seis _tools_ de solo lectura por stdio, con validación estricta de entradas, errores tipados que no filtran detalles internos y todo el texto libre procedente de datos devuelto aparte, bajo `untrusted_text`, para que nunca se confunda con instrucciones (defensa ante _prompt injection_). Permisos por _scope_, auditoría, acciones con confirmación en dos pasos y transporte HTTP llegan en los siguientes hitos: ver [SPEC.md](SPEC.md).
+**Estado:** hito 2 de 5. Funcionan el simulador determinista (misma semilla, mismos datos), seis _tools_ de solo lectura, tres _resources_ (`fleet://trucks/{id}`, `fleet://routes/{date}`, `fleet://alerts/open`) y dos _prompts_ (`daily_fleet_briefing`, `investigate_temperature_excursion`) por stdio, con validación estricta de entradas, errores tipados que no filtran detalles internos y todo el texto libre procedente de datos devuelto aparte, bajo `untrusted_text`, para que nunca se confunda con instrucciones (defensa ante _prompt injection_). Los _prompts_ no incrustan datos: llegan al modelo con rol de usuario, así que solo llevan instrucciones, ids validados y fechas calculadas por el servidor. Permisos por _scope_, auditoría, acciones con confirmación en dos pasos y transporte HTTP llegan en los siguientes hitos: ver [SPEC.md](SPEC.md).
 
 Arranque rápido: `npm install && npm run seed && npm run dev:stdio`, o sin instalar Node, con Docker: `./dev.sh npm install && ./dev.sh npm run seed`.
