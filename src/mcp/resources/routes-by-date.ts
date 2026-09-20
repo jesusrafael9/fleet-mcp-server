@@ -1,5 +1,6 @@
 import { type McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { eachDate } from '../../domain/dates.js';
+import { suggest } from '../completions.js';
 import type { ToolContext } from '../context.js';
 import { isoDate } from '../schemas.js';
 import { buildRoutesView, routesView } from '../views/routes.js';
@@ -18,6 +19,10 @@ export function registerRoutesResource(server: McpServer, context: ToolContext):
           mimeType: JSON_MIME_TYPE,
         })),
       })),
+    complete: {
+      date: (value) =>
+        suggest(context, value, () => eachDate(context.window.firstDate, context.window.lastDate)),
+    },
   });
 
   server.registerResource(

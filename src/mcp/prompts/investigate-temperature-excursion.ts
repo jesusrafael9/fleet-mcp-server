@@ -1,6 +1,8 @@
+import { completable } from '@modelcontextprotocol/sdk/server/completable.js';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { toIsoDate, toIsoWeek } from '../../domain/dates.js';
 import { NotRefrigeratedError, TruckNotFoundError } from '../../domain/errors.js';
+import { suggest } from '../completions.js';
 import type { ToolContext } from '../context.js';
 import { guard } from '../guard.js';
 import { truckId } from '../schemas.js';
@@ -21,7 +23,19 @@ export function registerInvestigateTemperatureExcursion(
     {
       title: 'Investigate temperature excursion',
       description: DESCRIPTION,
-      argsSchema: { truck_id: truckId },
+      argsSchema: {
+        // Only refrigerated trucks can have an excursion, so only they are suggested.
+        // `completable` mutates the schema it receives, so it gets its own copy
+        // (`describe` returns a new instance) instead of the shared `truckId`.
+        truck_id: completable(truckId.describe('Id of a refrigerated truck, e.g. T-07'), (value) =>
+          suggest(context, value, () =>
+            context.repo
+              .listTrucks()
+              .filter((t) => t.refrigerated)
+              .map((t) => t.id),
+          ),
+        ),
+      },
     },
     (args) =>
       guard(context, NAME, () => {

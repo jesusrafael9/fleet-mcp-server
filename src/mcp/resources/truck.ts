@@ -1,4 +1,5 @@
 import { type McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { suggest } from '../completions.js';
 import type { ToolContext } from '../context.js';
 import { truckId } from '../schemas.js';
 import { buildTruckStatusView, truckStatusView } from '../views/truck-status.js';
@@ -17,6 +18,9 @@ export function registerTruckResource(server: McpServer, context: ToolContext): 
           mimeType: JSON_MIME_TYPE,
         })),
       })),
+    complete: {
+      id: (value) => suggest(context, value, () => context.repo.listTrucks().map((t) => t.id)),
+    },
   });
 
   server.registerResource(
