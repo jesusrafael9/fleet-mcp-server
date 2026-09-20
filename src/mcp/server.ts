@@ -1,5 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ToolContext } from './context.js';
+import { registerDailyFleetBriefing } from './prompts/daily-fleet-briefing.js';
+import { registerInvestigateTemperatureExcursion } from './prompts/investigate-temperature-excursion.js';
 import { registerOpenAlertsResource } from './resources/open-alerts.js';
 import { registerRoutesResource } from './resources/routes-by-date.js';
 import { registerTruckResource } from './resources/truck.js';
@@ -28,12 +30,14 @@ const READ_TOOLS = [
 
 const RESOURCES = [registerTruckResource, registerRoutesResource, registerOpenAlertsResource];
 
+const PROMPTS = [registerDailyFleetBriefing, registerInvestigateTemperatureExcursion];
+
 /** Builds a server with its capabilities registered; the caller connects a transport. */
 export function createFleetServer(context: ToolContext): McpServer {
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
     { instructions: INSTRUCTIONS },
   );
-  for (const register of [...READ_TOOLS, ...RESOURCES]) register(server, context);
+  for (const register of [...READ_TOOLS, ...RESOURCES, ...PROMPTS]) register(server, context);
   return server;
 }

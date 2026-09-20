@@ -2,7 +2,7 @@ import { type McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/serv
 import type { ToolContext } from '../context.js';
 import { truckId } from '../schemas.js';
 import { buildTruckStatusView, truckStatusView } from '../views/truck-status.js';
-import { guard, JSON_MIME_TYPE, parseVariable, readJson } from './read.js';
+import { guardResource, JSON_MIME_TYPE, parseVariable, readJson } from './read.js';
 
 const NAME = 'truck';
 const URI_TEMPLATE = 'fleet://trucks/{id}';
@@ -10,7 +10,7 @@ const URI_TEMPLATE = 'fleet://trucks/{id}';
 export function registerTruckResource(server: McpServer, context: ToolContext): void {
   const template = new ResourceTemplate(URI_TEMPLATE, {
     list: () =>
-      guard(context, URI_TEMPLATE, () => ({
+      guardResource(context, URI_TEMPLATE, () => ({
         resources: context.repo.listTrucks().map((truck) => ({
           uri: `fleet://trucks/${truck.id}`,
           name: `Truck ${truck.id}`,

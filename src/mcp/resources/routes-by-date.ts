@@ -3,7 +3,7 @@ import { eachDate } from '../../domain/dates.js';
 import type { ToolContext } from '../context.js';
 import { isoDate } from '../schemas.js';
 import { buildRoutesView, routesView } from '../views/routes.js';
-import { guard, JSON_MIME_TYPE, parseVariable, readJson } from './read.js';
+import { guardResource, JSON_MIME_TYPE, parseVariable, readJson } from './read.js';
 
 const NAME = 'routes-by-date';
 const URI_TEMPLATE = 'fleet://routes/{date}';
@@ -11,7 +11,7 @@ const URI_TEMPLATE = 'fleet://routes/{date}';
 export function registerRoutesResource(server: McpServer, context: ToolContext): void {
   const template = new ResourceTemplate(URI_TEMPLATE, {
     list: () =>
-      guard(context, URI_TEMPLATE, () => ({
+      guardResource(context, URI_TEMPLATE, () => ({
         resources: eachDate(context.window.firstDate, context.window.lastDate).map((date) => ({
           uri: `fleet://routes/${date}`,
           name: `Routes on ${date}`,
