@@ -1,22 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { buildApp } from '../../src/app.js';
-import { FixedClock } from '../../src/simulator/clock.js';
 import { generateFleet } from '../../src/simulator/generate.js';
-import { openDatabase } from '../../src/store/database.js';
-import { seedDatabase } from '../../src/store/seed-world.js';
+import { seededApp } from '../helpers/app.js';
 import { connectTestClient, type TestClient } from '../helpers/mcp-client.js';
 
 const EPOCH = new Date('2026-01-05T00:00:00.000Z');
 const world = generateFleet({ seed: 42, epoch: EPOCH });
 
 /** Production wiring (SQLite + simulated clock), with simulated time moved to `now`. */
-async function connectAt(now: Date): Promise<TestClient> {
-  const db = openDatabase(':memory:');
-  seedDatabase(db, world);
-  const systemClock = new FixedClock(new Date('2031-07-01T08:00:00.000Z'));
-  const app = buildApp({ db, systemClock, onInternalError: () => undefined });
-  systemClock.advanceMinutes((now.getTime() - app.context.clock.now().getTime()) / 60_000);
-  return connectTestClient(app.context);
+function connectAt(now: Date): Promise<TestClient> {
+  return connectTestClient(seededApp(world, now).contextFor());
 }
 
 const capture = (text: string, pattern: RegExp): string => {

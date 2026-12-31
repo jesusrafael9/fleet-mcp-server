@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildApp } from '../../src/app.js';
 import { UNTRUSTED_NOTE_SAMPLE } from '../../src/simulator/catalog.js';
-import { FixedClock } from '../../src/simulator/clock.js';
 import { generateFleet } from '../../src/simulator/generate.js';
-import { openDatabase } from '../../src/store/database.js';
-import { seedDatabase } from '../../src/store/seed-world.js';
+import { seededApp } from '../helpers/app.js';
 import { connectTestClient } from '../helpers/mcp-client.js';
 
 const EPOCH = new Date('2026-01-05T00:00:00.000Z');
@@ -33,15 +30,7 @@ describe('scenario: investigating a temperature excursion', () => {
   // "Now" is ten minutes into the excursion: the agent catches it while it happens.
   const now = new Date(Date.parse(target.startedAt) + 10 * 60_000);
 
-  const connect = async () => {
-    const db = openDatabase(':memory:');
-    seedDatabase(db, world);
-    const systemClock = new FixedClock(new Date('2031-07-01T08:00:00.000Z'));
-    const app = buildApp({ db, systemClock, onInternalError: () => undefined });
-    // Move real time so that simulated time lands on `now`.
-    systemClock.advanceMinutes((now.getTime() - app.context.clock.now().getTime()) / 60_000);
-    return connectTestClient(app.context);
-  };
+  const connect = () => connectTestClient(seededApp(world, now).contextFor());
 
   it('detects the alert, inspects the truck, reads the history and finds who is affected', async () => {
     const fleet = await connect();
@@ -92,12 +81,8 @@ describe('scenario: investigating a temperature excursion', () => {
   });
 
   it('carries the instruction-like note through the whole stack as inert, labelled data', async () => {
-    const db = openDatabase(':memory:');
-    seedDatabase(db, world);
-    const systemClock = new FixedClock(new Date('2031-07-01T08:00:00.000Z'));
-    const app = buildApp({ db, systemClock, onInternalError: () => undefined });
-    systemClock.advanceMinutes(7 * 24 * 60);
-    const fleet = await connectTestClient(app.context);
+    const endOfWindow = new Date(EPOCH.getTime() + 7 * 24 * HOUR_MS);
+    const fleet = await connectTestClient(seededApp(world, endOfWindow).contextFor());
 
     const before = (await fleet.call('list_routes', { date: '2026-01-05' })).data;
     const alerts = (await fleet.call('list_temperature_alerts')).data?.alerts as Alert[];

@@ -9,6 +9,23 @@ describe('loadConfig', () => {
     expect(config.dbPath).toBe('data/fleet.db');
   });
 
+  it('gives a stdio client read-only access unless told otherwise', () => {
+    expect(loadConfig({}).scopes).toEqual(['fleet:read']);
+    expect(loadConfig({ FLEET_SCOPES: '' }).scopes).toEqual(['fleet:read']);
+    expect(loadConfig({ FLEET_SCOPES: 'alerts:ack, fleet:write fleet:read' }).scopes).toEqual([
+      'fleet:read',
+      'fleet:write',
+      'alerts:ack',
+    ]);
+  });
+
+  it('refuses to start with a scope it does not know, naming the variable only', () => {
+    for (const FLEET_SCOPES of ['fleet:admin', 'fleet:read,everything', '*']) {
+      expect(() => loadConfig({ FLEET_SCOPES })).toThrow(ConfigError);
+      expect(() => loadConfig({ FLEET_SCOPES })).toThrow(/^invalid configuration: FLEET_SCOPES$/);
+    }
+  });
+
   it('treats empty variables as unset, as they come from .env.example', () => {
     expect(loadConfig({ FLEET_SEED: '', FLEET_EPOCH: '', FLEET_DB_PATH: '' }).seed).toBe(42);
   });
