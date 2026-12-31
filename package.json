@@ -19,7 +19,7 @@
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
-    "audit:tail": "node -e \"console.error('audit:tail is not available yet (milestone H3)'); process.exit(1)\""
+    "audit:tail": "tsx src/store/audit-tail.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",

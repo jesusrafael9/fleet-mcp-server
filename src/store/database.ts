@@ -3,8 +3,8 @@ import { dirname } from 'node:path';
 import BetterSqlite3 from 'better-sqlite3';
 import type { Database } from 'better-sqlite3';
 
-/** Fleet state only. Tables for API tokens and the audit log arrive with their milestone. */
-const SCHEMA = `
+/** Fleet state: everything `npm run seed` rebuilds. */
+const FLEET_SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
@@ -89,6 +89,30 @@ CREATE TABLE IF NOT EXISTS temperature_alerts (
 CREATE INDEX IF NOT EXISTS alerts_by_start ON temperature_alerts (started_at);
 `;
 
+/**
+ * Security state: it is not derived from the seed and survives a reseed.
+ * The audit log is append-only, enforced by the database itself.
+ */
+const SECURITY_SCHEMA = `
+CREATE TABLE IF NOT EXISTS audit_log (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts            TEXT NOT NULL,
+  actor         TEXT NOT NULL,
+  tool          TEXT NOT NULL,
+  args_hash     TEXT NOT NULL,
+  args_redacted TEXT NOT NULL,
+  outcome       TEXT NOT NULL CHECK (outcome IN ('ok', 'denied', 'error', 'confirmation_required')),
+  duration_ms   INTEGER NOT NULL,
+  request_id    TEXT NOT NULL
+) STRICT;
+
+CREATE TRIGGER IF NOT EXISTS audit_log_no_update BEFORE UPDATE ON audit_log
+BEGIN SELECT RAISE(ABORT, 'audit_log is append-only'); END;
+
+CREATE TRIGGER IF NOT EXISTS audit_log_no_delete BEFORE DELETE ON audit_log
+BEGIN SELECT RAISE(ABORT, 'audit_log is append-only'); END;
+`;
+
 /** Opens (and creates if needed) the database at `path`; `:memory:` for tests. */
 export function openDatabase(path: string): Database {
   const inMemory = path === ':memory:';
@@ -97,6 +121,7 @@ export function openDatabase(path: string): Database {
   const db = new BetterSqlite3(path);
   db.pragma('foreign_keys = ON');
   if (!inMemory) db.pragma('journal_mode = WAL');
-  db.exec(SCHEMA);
+  db.exec(FLEET_SCHEMA);
+  db.exec(SECURITY_SCHEMA);
   return db;
 }
