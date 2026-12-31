@@ -19,6 +19,47 @@ describe('loadConfig', () => {
     ]);
   });
 
+  it('listens on loopback, port 3400, with a rate limit, unless told otherwise', () => {
+    expect(loadConfig({}).http).toEqual({
+      host: '127.0.0.1',
+      port: 3400,
+      rateLimitPerMinute: 120,
+      allowedOrigins: [],
+    });
+    expect(
+      loadConfig({
+        FLEET_HTTP_HOST: '0.0.0.0',
+        FLEET_HTTP_PORT: '8080',
+        FLEET_RATE_LIMIT_PER_MINUTE: '30',
+        FLEET_HTTP_ALLOWED_ORIGINS: 'https://a.example.test, http://localhost:5173',
+      }).http,
+    ).toEqual({
+      host: '0.0.0.0',
+      port: 8080,
+      rateLimitPerMinute: 30,
+      allowedOrigins: ['https://a.example.test', 'http://localhost:5173'],
+    });
+  });
+
+  it('rejects HTTP settings that make no sense', () => {
+    const cases: [string, string][] = [
+      ['FLEET_HTTP_PORT', '70000'],
+      ['FLEET_HTTP_PORT', 'http'],
+      ['FLEET_HTTP_HOST', 'local host'],
+      ['FLEET_HTTP_HOST', 'example.test/path'],
+      ['FLEET_RATE_LIMIT_PER_MINUTE', '0'],
+      ['FLEET_RATE_LIMIT_PER_MINUTE', '-5'],
+      ['FLEET_HTTP_ALLOWED_ORIGINS', '*'],
+      ['FLEET_HTTP_ALLOWED_ORIGINS', 'https://a.example.test/path'],
+      ['FLEET_HTTP_ALLOWED_ORIGINS', 'ftp://a.example.test'],
+    ];
+    for (const [name, value] of cases) {
+      expect(() => loadConfig({ [name]: value }), `${name}=${value}`).toThrow(
+        new RegExp(`^invalid configuration: ${name}$`),
+      );
+    }
+  });
+
   it('refuses to start with a scope it does not know, naming the variable only', () => {
     for (const FLEET_SCOPES of ['fleet:admin', 'fleet:read,everything', '*']) {
       expect(() => loadConfig({ FLEET_SCOPES })).toThrow(ConfigError);
