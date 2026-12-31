@@ -2,6 +2,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { buildApp, NotSeededError } from '../app.js';
 import { ConfigError, loadConfig } from '../config.js';
 import { createFleetServer } from '../mcp/server.js';
+import { formatScopes, principalOf, STDIO_ACTOR } from '../security/scopes.js';
 import { SystemClock } from '../simulator/clock.js';
 import { openDatabase } from '../store/database.js';
 
@@ -28,7 +29,8 @@ async function main(): Promise<void> {
       },
     });
 
-    const server = createFleetServer(app.context);
+    const principal = principalOf(STDIO_ACTOR, config.scopes);
+    const server = createFleetServer(app.contextFor(principal));
     server.server.onclose = shutdown;
     for (const signal of ['SIGINT', 'SIGTERM'] as const) {
       process.once(signal, () => {
@@ -39,7 +41,7 @@ async function main(): Promise<void> {
 
     await server.connect(new StdioServerTransport());
     log(
-      `ready on stdio (seed ${String(app.seedInfo.seed)}, simulated time ${app.context.clock.now().toISOString()})`,
+      `ready on stdio (seed ${String(app.seedInfo.seed)}, scopes ${formatScopes(config.scopes)}, simulated time ${app.clock.now().toISOString()})`,
     );
   } catch (error) {
     shutdown();

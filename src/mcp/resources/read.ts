@@ -5,7 +5,7 @@ import { guard, RESOURCE_NOT_FOUND } from '../guard.js';
 
 export const JSON_MIME_TYPE = 'application/json';
 
-/** `guard` for list and read callbacks: a missing entity is a missing resource. */
+/** `guard` for list callbacks: a listing is part of the catalogue, so it is not audited. */
 export function guardResource<Result>(
   context: ToolContext,
   source: string,
@@ -25,16 +25,29 @@ export function parseVariable<Schema extends z.ZodType>(
   return parsed.data;
 }
 
-/** Builds the payload, passes it through its view schema and wraps it as JSON contents. */
+/**
+ * Builds the payload, passes it through its view schema and wraps it as JSON
+ * contents. A read returns fleet data, so it is audited like a tool call; a
+ * missing entity is a missing resource.
+ */
 export function readJson<View extends z.ZodType>(
   context: ToolContext,
+  name: string,
   uri: URL,
   view: View,
   body: () => z.input<View>,
 ): ReadResourceResult {
-  return guardResource(context, uri.href, () => ({
-    contents: [
-      { uri: uri.href, mimeType: JSON_MIME_TYPE, text: JSON.stringify(view.parse(body())) },
-    ],
-  }));
+  return guard(
+    context,
+    uri.href,
+    () => ({
+      contents: [
+        { uri: uri.href, mimeType: JSON_MIME_TYPE, text: JSON.stringify(view.parse(body())) },
+      ],
+    }),
+    {
+      notFoundCode: RESOURCE_NOT_FOUND,
+      audit: { tool: `resource:${name}`, args: { uri: uri.href } },
+    },
+  );
 }

@@ -16,6 +16,7 @@ export function registerOpenAlertsResource(server: McpServer, context: ToolConte
         'Temperature alerts that have not been acknowledged, newest first. Same content as the list_temperature_alerts tool with open_only.',
       mimeType: JSON_MIME_TYPE,
     },
-    (uri) => readJson(context, uri, alertsView, () => buildAlertsView(context, { openOnly: true })),
+    (uri) =>
+      readJson(context, NAME, uri, alertsView, () => buildAlertsView(context, { openOnly: true })),
   );
 }

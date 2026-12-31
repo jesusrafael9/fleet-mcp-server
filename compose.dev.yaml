@@ -15,6 +15,7 @@ services:
       FLEET_SEED: ${FLEET_SEED:-}
       FLEET_EPOCH: ${FLEET_EPOCH:-}
       FLEET_DB_PATH: ${FLEET_DB_PATH:-}
+      FLEET_SCOPES: ${FLEET_SCOPES:-}
 
 volumes:
   node_modules:

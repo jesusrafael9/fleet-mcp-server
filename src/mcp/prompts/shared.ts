@@ -1,4 +1,5 @@
 import type { GetPromptResult } from '@modelcontextprotocol/sdk/types.js';
+import type { GuardOptions } from '../guard.js';
 
 /**
  * Rules appended to every prompt. Prompts reach the model as user messages, so
@@ -18,4 +19,9 @@ export function userPrompt(description: string, sections: string[]): GetPromptRe
     description,
     messages: [{ role: 'user', content: { type: 'text', text: sections.join('\n\n') } }],
   };
+}
+
+/** A prompt leads the model to fleet data, so getting one is audited like a tool call. */
+export function promptAudit(name: string, args: Record<string, unknown>): GuardOptions {
+  return { audit: { tool: `prompt:${name}`, args } };
 }

@@ -35,7 +35,7 @@ export function registerRoutesResource(server: McpServer, context: ToolContext):
       mimeType: JSON_MIME_TYPE,
     },
     (uri, variables) =>
-      readJson(context, uri, routesView, () =>
+      readJson(context, NAME, uri, routesView, () =>
         buildRoutesView(context, parseVariable(isoDate, variables.date, 'date')),
       ),
   );

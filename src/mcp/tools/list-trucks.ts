@@ -1,9 +1,8 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { listTrucks } from '../../domain/queries/trucks.js';
-import type { ToolContext } from '../context.js';
-import { READ_ONLY, respond } from '../respond.js';
+import { READ_ONLY } from '../respond.js';
 import { idOut, truckStatus } from '../schemas.js';
+import { defineTool, ok } from '../tool.js';
 
 const NAME = 'list_trucks';
 
@@ -28,38 +27,34 @@ const output = z.object({
   ),
 });
 
-export function registerListTrucks(server: McpServer, context: ToolContext): void {
-  server.registerTool(
-    NAME,
-    {
-      title: 'List trucks',
-      description:
-        'Lists the trucks of the fleet with their current status (en_route, idle or maintenance) and today’s route and driver ids. Optional filters: status, refrigerated.',
-      inputSchema: input,
-      outputSchema: output,
-      annotations: READ_ONLY,
-    },
-    (args) =>
-      respond(context, NAME, output, () => {
-        const now = context.clock.now();
-        const filter = {
-          ...(args.status === undefined ? {} : { status: args.status }),
-          ...(args.refrigerated === undefined ? {} : { refrigerated: args.refrigerated }),
-        };
-        const trucks = listTrucks(context.repo, now, filter);
-        return {
-          as_of: now.toISOString(),
-          count: trucks.length,
-          trucks: trucks.map((t) => ({
-            id: t.id,
-            plate: t.plate,
-            model: t.model,
-            refrigerated: t.refrigerated,
-            status: t.status,
-            route_id: t.routeId,
-            driver_id: t.driverId,
-          })),
-        };
-      }),
-  );
-}
+export const listTrucksTool = defineTool({
+  name: NAME,
+  scope: 'fleet:read',
+  title: 'List trucks',
+  description:
+    'Lists the trucks of the fleet with their current status (en_route, idle or maintenance) and today’s route and driver ids. Optional filters: status, refrigerated.',
+  input,
+  output,
+  annotations: READ_ONLY,
+  run: (context, args) => {
+    const now = context.clock.now();
+    const filter = {
+      ...(args.status === undefined ? {} : { status: args.status }),
+      ...(args.refrigerated === undefined ? {} : { refrigerated: args.refrigerated }),
+    };
+    const trucks = listTrucks(context.repo, now, filter);
+    return ok({
+      as_of: now.toISOString(),
+      count: trucks.length,
+      trucks: trucks.map((t) => ({
+        id: t.id,
+        plate: t.plate,
+        model: t.model,
+        refrigerated: t.refrigerated,
+        status: t.status,
+        route_id: t.routeId,
+        driver_id: t.driverId,
+      })),
+    });
+  },
+});

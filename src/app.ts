@@ -1,7 +1,9 @@
 import type { Database } from 'better-sqlite3';
 import { toIsoDate } from './domain/dates.js';
 import type { ToolContext } from './mcp/context.js';
+import type { Principal } from './security/scopes.js';
 import { type Clock, SimulatedClock } from './simulator/clock.js';
+import { SqliteAuditLog } from './store/audit-log.js';
 import { readSeedInfo, type SeedInfo } from './store/seed-info.js';
 import { SqliteFleetRepository } from './store/sqlite-repository.js';
 
@@ -28,27 +30,34 @@ export interface AppOptions {
 }
 
 export interface App {
-  context: ToolContext;
   seedInfo: SeedInfo;
+  /** Simulated time, shared by every client of this process. */
+  clock: Clock;
+  /** The context of one client: shared storage and clocks, its own identity and scopes. */
+  contextFor(principal: Principal): ToolContext;
 }
 
-/** Wires storage and clock into the context shared by every transport. */
+/** Wires storage and clocks into what every transport needs to serve a client. */
 export function buildApp(options: AppOptions): App {
   const seedInfo = readSeedInfo(options.db);
   if (!seedInfo) throw new NotSeededError();
 
   const epochMs = Date.parse(seedInfo.epoch);
   const startAt = new Date(epochMs + CLOCK_START_OFFSET_MS);
+  const shared = {
+    repo: new SqliteFleetRepository(options.db),
+    clock: new SimulatedClock(startAt, options.systemClock),
+    wallClock: options.systemClock,
+    audit: new SqliteAuditLog(options.db),
+    window: {
+      firstDate: toIsoDate(new Date(epochMs)),
+      lastDate: toIsoDate(new Date(epochMs + (seedInfo.days - 1) * DAY_MS)),
+    },
+    onInternalError: options.onInternalError,
+  };
   return {
     seedInfo,
-    context: {
-      repo: new SqliteFleetRepository(options.db),
-      clock: new SimulatedClock(startAt, options.systemClock),
-      window: {
-        firstDate: toIsoDate(new Date(epochMs)),
-        lastDate: toIsoDate(new Date(epochMs + (seedInfo.days - 1) * DAY_MS)),
-      },
-      onInternalError: options.onInternalError,
-    },
+    clock: shared.clock,
+    contextFor: (principal) => ({ ...shared, principal }),
   };
 }

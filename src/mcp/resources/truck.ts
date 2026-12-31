@@ -33,7 +33,7 @@ export function registerTruckResource(server: McpServer, context: ToolContext): 
       mimeType: JSON_MIME_TYPE,
     },
     (uri, variables) =>
-      readJson(context, uri, truckStatusView, () =>
+      readJson(context, NAME, uri, truckStatusView, () =>
         buildTruckStatusView(context, parseVariable(truckId, variables.id, 'truck id')),
       ),
   );
