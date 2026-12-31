@@ -1,0 +1,19 @@
+# Only package manifests, tsconfig and src go into the build context.
+.git
+.github
+.idea
+.vscode
+.claude
+node_modules
+dist
+coverage
+data
+docs
+tests
+scripts
+docker
+*.md
+.env
+.env.*
+*.db
+*.log

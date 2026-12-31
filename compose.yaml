@@ -1,0 +1,31 @@
+# The HTTP transport, as another service would consume it.
+#   docker compose up -d
+#   docker compose exec fleet node dist/store/token-cli.js create --name my-client --scopes "fleet:read"
+# The MCP endpoint is then http://localhost:3400/mcp (Authorization: Bearer <token>).
+# For development use compose.dev.yaml through ./dev.sh instead.
+name: fleet-mcp
+
+services:
+  fleet:
+    build: .
+    image: fleet-mcp-server:0.1.0
+    init: true
+    ports:
+      # Loopback only by default: this is a demo server, not something to expose to a network.
+      - '${FLEET_HTTP_BIND:-127.0.0.1}:${FLEET_HTTP_PUBLISHED_PORT:-3400}:3400'
+    environment:
+      FLEET_SEED: ${FLEET_SEED:-}
+      FLEET_EPOCH: ${FLEET_EPOCH:-}
+      FLEET_RATE_LIMIT_PER_MINUTE: ${FLEET_RATE_LIMIT_PER_MINUTE:-}
+      FLEET_HTTP_ALLOWED_ORIGINS: ${FLEET_HTTP_ALLOWED_ORIGINS:-}
+    volumes:
+      - fleet-data:/data
+    # The process needs nothing but its data volume.
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  fleet-data:
