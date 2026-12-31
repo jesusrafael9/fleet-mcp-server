@@ -1,6 +1,6 @@
 {
   "name": "fleet-mcp-server",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "MCP server exposing a simulated truck-fleet logistics domain with scoped permissions, two-step confirmation and audit log",
   "license": "MIT",
   "author": "Jesus Cardozo",

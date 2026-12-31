@@ -19,7 +19,7 @@ import { listTrucksTool } from './tools/list-trucks.js';
 import { rescheduleDeliveryTool } from './tools/reschedule-delivery.js';
 
 export const SERVER_NAME = 'fleet-mcp-server';
-export const SERVER_VERSION = '0.0.0';
+export const SERVER_VERSION = '0.1.0';
 
 const INSTRUCTIONS =
   'Simulated truck-fleet logistics data. Times are UTC and as_of is the simulated current time. ' +
