@@ -1,6 +1,7 @@
 import type { Database } from 'better-sqlite3';
 import type { AlertFilter, FleetRepository, RouteFilter } from '../domain/repository.js';
 import type {
+  AlertAcknowledgement,
   AlertSeverity,
   Delivery,
   Depot,
@@ -52,6 +53,9 @@ interface AlertRow {
   severity: AlertSeverity;
   acknowledged: number;
   note: string | null;
+  acknowledged_at: string | null;
+  acknowledged_by: string | null;
+  ack_note: string | null;
 }
 
 const placeholders = (count: number): string => Array.from({ length: count }, () => '?').join(', ');
@@ -81,6 +85,10 @@ function toAlert(row: AlertRow): TemperatureAlert {
     maxDeviationC: row.max_deviation_c,
     severity: row.severity,
     acknowledged: row.acknowledged === 1,
+    acknowledgement:
+      row.acknowledged_at !== null && row.acknowledged_by !== null && row.ack_note !== null
+        ? { at: row.acknowledged_at, by: row.acknowledged_by, note: row.ack_note }
+        : null,
     note: row.note,
   };
 }
@@ -211,5 +219,63 @@ export class SqliteFleetRepository implements FleetRepository {
       )
       .all(filter.startedAtOrBefore, since, since, filter.openOnly === true ? 1 : 0)
       .map(toAlert);
+  }
+
+  getRoute(id: string): Route | undefined {
+    const row = this.#db
+      .prepare<[string], { date: string }>('SELECT date FROM routes WHERE id = ?')
+      .get(id);
+    if (!row) return undefined;
+    return this.listRoutes({ fromDate: row.date, toDate: row.date }).find((r) => r.id === id);
+  }
+
+  getDelivery(id: string): Delivery | undefined {
+    return this.#db
+      .prepare<[string], Delivery>(
+        `SELECT id, route_id AS routeId, stop_seq AS stopSeq, customer,
+                window_start AS windowStart, window_end AS windowEnd
+         FROM deliveries WHERE id = ?`,
+      )
+      .get(id);
+  }
+
+  getAlert(id: string): TemperatureAlert | undefined {
+    const row = this.#db
+      .prepare<[string], AlertRow>('SELECT * FROM temperature_alerts WHERE id = ?')
+      .get(id);
+    return row ? toAlert(row) : undefined;
+  }
+
+  assignRoute(routeId: string, truckId: string, driverId: string): void {
+    this.#changeOne(
+      this.#db
+        .prepare('UPDATE routes SET truck_id = ?, driver_id = ? WHERE id = ?')
+        .run(truckId, driverId, routeId),
+    );
+  }
+
+  rescheduleDelivery(deliveryId: string, windowStart: string, windowEnd: string): void {
+    this.#changeOne(
+      this.#db
+        .prepare('UPDATE deliveries SET window_start = ?, window_end = ? WHERE id = ?')
+        .run(windowStart, windowEnd, deliveryId),
+    );
+  }
+
+  acknowledgeAlert(alertId: string, acknowledgement: AlertAcknowledgement): void {
+    this.#changeOne(
+      this.#db
+        .prepare(
+          `UPDATE temperature_alerts
+           SET acknowledged = 1, acknowledged_at = ?, acknowledged_by = ?, ack_note = ?
+           WHERE id = ?`,
+        )
+        .run(acknowledgement.at, acknowledgement.by, acknowledgement.note, alertId),
+    );
+  }
+
+  /** A write that touches no row means the command and the storage disagree: fail loudly. */
+  #changeOne(result: { changes: number }): void {
+    if (result.changes !== 1) throw new Error('the write did not change exactly one row');
   }
 }

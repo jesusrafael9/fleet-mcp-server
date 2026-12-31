@@ -3,6 +3,25 @@ import { dirname } from 'node:path';
 import BetterSqlite3 from 'better-sqlite3';
 import type { Database } from 'better-sqlite3';
 
+/**
+ * Version of the fleet tables below. They hold derived data, so a database
+ * created by an older version is not migrated: its fleet tables are dropped,
+ * recreated empty, and `npm run seed` fills them again.
+ */
+const FLEET_SCHEMA_VERSION = 2;
+
+const FLEET_TABLES = [
+  'temperature_alerts',
+  'temperature_readings',
+  'deliveries',
+  'stops',
+  'routes',
+  'shifts',
+  'drivers',
+  'trucks',
+  'meta',
+] as const;
+
 /** Fleet state: everything `npm run seed` rebuilds. */
 const FLEET_SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (
@@ -84,7 +103,13 @@ CREATE TABLE IF NOT EXISTS temperature_alerts (
   max_deviation_c REAL NOT NULL,
   severity        TEXT NOT NULL CHECK (severity IN ('warning', 'critical')),
   acknowledged    INTEGER NOT NULL CHECK (acknowledged IN (0, 1)),
-  note            TEXT
+  note            TEXT,
+  acknowledged_at TEXT,
+  acknowledged_by TEXT,
+  ack_note        TEXT,
+  CHECK ((acknowledged = 1) = (acknowledged_at IS NOT NULL)),
+  CHECK ((acknowledged_at IS NULL) = (acknowledged_by IS NULL)),
+  CHECK ((acknowledged_at IS NULL) = (ack_note IS NULL))
 ) STRICT;
 CREATE INDEX IF NOT EXISTS alerts_by_start ON temperature_alerts (started_at);
 `;
@@ -111,6 +136,18 @@ BEGIN SELECT RAISE(ABORT, 'audit_log is append-only'); END;
 
 CREATE TRIGGER IF NOT EXISTS audit_log_no_delete BEFORE DELETE ON audit_log
 BEGIN SELECT RAISE(ABORT, 'audit_log is append-only'); END;
+
+CREATE TABLE IF NOT EXISTS confirmations (
+  token_hash  TEXT PRIMARY KEY,
+  actor       TEXT NOT NULL,
+  tool        TEXT NOT NULL,
+  args_hash   TEXT NOT NULL,
+  created_at  TEXT NOT NULL,
+  expires_at  TEXT NOT NULL,
+  executed_at TEXT,
+  result      TEXT,
+  CHECK ((executed_at IS NULL) = (result IS NULL))
+) STRICT;
 `;
 
 /** Opens (and creates if needed) the database at `path`; `:memory:` for tests. */
@@ -120,7 +157,14 @@ export function openDatabase(path: string): Database {
 
   const db = new BetterSqlite3(path);
   db.pragma('foreign_keys = ON');
+  // Several processes may share the file (one per stdio client): wait instead of failing.
+  db.pragma('busy_timeout = 5000');
   if (!inMemory) db.pragma('journal_mode = WAL');
+
+  if (db.pragma('user_version', { simple: true }) !== FLEET_SCHEMA_VERSION) {
+    for (const table of FLEET_TABLES) db.exec(`DROP TABLE IF EXISTS ${table}`);
+    db.pragma(`user_version = ${String(FLEET_SCHEMA_VERSION)}`);
+  }
   db.exec(FLEET_SCHEMA);
   db.exec(SECURITY_SCHEMA);
   return db;

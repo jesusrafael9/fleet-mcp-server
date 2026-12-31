@@ -1,4 +1,5 @@
 import type {
+  AlertAcknowledgement,
   Delivery,
   Depot,
   Driver,
@@ -25,8 +26,9 @@ export interface AlertFilter {
 }
 
 /**
- * Read access to fleet state. Implementations return plain data and apply no
- * business rules; both date and timestamp bounds are inclusive.
+ * Access to fleet state. Implementations return and store plain data and
+ * apply no business rules: those live in `domain/queries` and
+ * `domain/commands`. Both date and timestamp bounds are inclusive.
  */
 export interface FleetRepository {
   getDepot(): Depot;
@@ -42,4 +44,14 @@ export interface FleetRepository {
   getLatestReading(truckId: string, atOrBefore: IsoTimestamp): TemperatureReading | undefined;
   /** Ordered by start time, oldest first. */
   listAlerts(filter: AlertFilter): TemperatureAlert[];
+
+  getRoute(id: string): Route | undefined;
+  getDelivery(id: string): Delivery | undefined;
+  getAlert(id: string): TemperatureAlert | undefined;
+
+  // Writes. Each one changes exactly one existing row and nothing else;
+  // whether the change is allowed is decided by the command that calls it.
+  assignRoute(routeId: string, truckId: string, driverId: string): void;
+  rescheduleDelivery(deliveryId: string, windowStart: IsoTimestamp, windowEnd: IsoTimestamp): void;
+  acknowledgeAlert(alertId: string, acknowledgement: AlertAcknowledgement): void;
 }

@@ -347,6 +347,7 @@ function generateAlerts(
     ...excursion,
     severity: classifySeverity(excursion),
     acknowledged: false,
+    acknowledgement: null,
     note:
       i === hostileIndex ? UNTRUSTED_NOTE_SAMPLE : rng.chance(0.4) ? rng.pick(ALERT_NOTES) : null,
   }));

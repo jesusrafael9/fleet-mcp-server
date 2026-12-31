@@ -74,6 +74,15 @@ export interface TemperatureReading {
 
 export type AlertSeverity = 'warning' | 'critical';
 
+export interface AlertAcknowledgement {
+  /** Simulated time at which the alert was acknowledged. */
+  at: IsoTimestamp;
+  /** Who did it: the actor label of the client, assigned by the server. */
+  by: string;
+  /** Free text: must be treated as untrusted content by the MCP layer. */
+  note: string;
+}
+
 export interface TemperatureAlert {
   id: string;
   truckId: string;
@@ -85,6 +94,8 @@ export interface TemperatureAlert {
   maxDeviationC: number;
   severity: AlertSeverity;
   acknowledged: boolean;
+  /** Set exactly when `acknowledged` is true. */
+  acknowledgement: AlertAcknowledgement | null;
   /** Free text: must be treated as untrusted content by the MCP layer. */
   note: string | null;
 }

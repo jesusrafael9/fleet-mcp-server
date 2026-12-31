@@ -1,8 +1,11 @@
 import type { Database } from 'better-sqlite3';
 import type { FleetWorld } from '../domain/types.js';
 
-// Children before parents, so foreign keys hold while wiping.
+// Children before parents, so foreign keys hold while wiping. Pending and
+// spent confirmations go too: they describe changes to the fleet being
+// replaced. The audit log stays.
 const TABLES_IN_DELETE_ORDER = [
+  'confirmations',
   'temperature_alerts',
   'temperature_readings',
   'deliveries',
@@ -48,8 +51,8 @@ export function seedDatabase(db: Database, world: FleetWorld): void {
   const insertAlert = db.prepare(
     `INSERT INTO temperature_alerts
        (id, truck_id, started_at, ended_at, duration_min, peak_c, max_deviation_c,
-        severity, acknowledged, note)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        severity, acknowledged, note, acknowledged_at, acknowledged_by, ack_note)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
 
   const seed = db.transaction(() => {
@@ -95,6 +98,9 @@ export function seedDatabase(db: Database, world: FleetWorld): void {
         a.severity,
         flag(a.acknowledged),
         a.note,
+        a.acknowledgement?.at ?? null,
+        a.acknowledgement?.by ?? null,
+        a.acknowledgement?.note ?? null,
       );
     }
   });
