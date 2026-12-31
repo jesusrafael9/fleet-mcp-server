@@ -4,6 +4,7 @@ import type { ToolContext } from './mcp/context.js';
 import type { Principal } from './security/scopes.js';
 import { type Clock, SimulatedClock } from './simulator/clock.js';
 import { SqliteAuditLog } from './store/audit-log.js';
+import { SqliteConfirmationStore } from './store/confirmation-store.js';
 import { readSeedInfo, type SeedInfo } from './store/seed-info.js';
 import { SqliteFleetRepository } from './store/sqlite-repository.js';
 
@@ -49,6 +50,10 @@ export function buildApp(options: AppOptions): App {
     clock: new SimulatedClock(startAt, options.systemClock),
     wallClock: options.systemClock,
     audit: new SqliteAuditLog(options.db),
+    confirmations: new SqliteConfirmationStore(options.db),
+    // IMMEDIATE takes the write lock up front, so two processes sharing the
+    // file cannot both pass the checks and then both write.
+    transaction: <Result>(work: () => Result): Result => options.db.transaction(work).immediate(),
     window: {
       firstDate: toIsoDate(new Date(epochMs)),
       lastDate: toIsoDate(new Date(epochMs + (seedInfo.days - 1) * DAY_MS)),

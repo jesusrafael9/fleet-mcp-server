@@ -11,6 +11,30 @@ export const driverId = z
   .regex(/^D-\d{2}$/)
   .describe('Driver id, e.g. "D-03"');
 
+export const routeId = z
+  .string()
+  .regex(/^R-\d{8}-\d{1,2}$/)
+  .describe('Route id, e.g. "R-20260108-3"');
+
+export const deliveryId = z
+  .string()
+  .regex(/^DL-\d{8}-\d{1,2}-\d{1,2}$/)
+  .describe('Delivery id, e.g. "DL-20260108-3-2"');
+
+export const alertId = z
+  .string()
+  .regex(/^A-\d{3}$/)
+  .describe('Alert id, e.g. "A-007"');
+
+export const confirmationToken = z
+  .string()
+  .min(20)
+  .max(100)
+  .regex(/^[A-Za-z0-9_-]+$/)
+  .describe(
+    'Leave out on the first call. To execute, pass the confirmation_token returned by that call, with the same other arguments',
+  );
+
 // Timestamps and dates are checked with `refine` so the published JSON Schema
 // stays a plain described string instead of carrying Zod's very long regex.
 const isTimestamp = (value: string): boolean =>

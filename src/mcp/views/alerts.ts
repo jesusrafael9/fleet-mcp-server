@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { type AlertQuery, listTemperatureAlerts } from '../../domain/queries/temperature.js';
 import type { ToolContext } from '../context.js';
-import { timestampOut } from '../schemas.js';
+import { idOut, timestampOut } from '../schemas.js';
 import {
   MAX_UNTRUSTED_TEXT_LENGTH,
   untrusted,
@@ -26,7 +26,13 @@ export const alertsView = z.object({
       peak_c: z.number(),
       max_deviation_c: z.number(),
       acknowledged: z.boolean(),
-      untrusted_text: z.object({ note: z.string().max(MAX_UNTRUSTED_TEXT_LENGTH).nullable() }),
+      acknowledged_at: timestampOut.nullable(),
+      acknowledged_by: idOut.nullable(),
+      untrusted_text: z.object({
+        note: z.string().max(MAX_UNTRUSTED_TEXT_LENGTH).nullable(),
+        // Written by whoever acknowledged the alert: free text like any other.
+        ack_note: z.string().max(MAX_UNTRUSTED_TEXT_LENGTH).nullable(),
+      }),
     }),
   ),
 });
@@ -52,7 +58,12 @@ export function buildAlertsView(
       peak_c: a.peakC,
       max_deviation_c: a.maxDeviationC,
       acknowledged: a.acknowledged,
-      untrusted_text: { note: untrusted(a.note) },
+      acknowledged_at: a.acknowledgement?.at ?? null,
+      acknowledged_by: a.acknowledgement?.by ?? null,
+      untrusted_text: {
+        note: untrusted(a.note),
+        ack_note: untrusted(a.acknowledgement?.note ?? null),
+      },
     })),
   };
 }
