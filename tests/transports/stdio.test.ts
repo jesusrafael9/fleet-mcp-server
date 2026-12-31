@@ -108,6 +108,51 @@ describe('stdio transport (real child process)', () => {
     expect(last).toMatchObject({ actor: 'stdio', tool: 'list_trucks', outcome: 'denied' });
   }, 20_000);
 
+  it('with the write scopes, proposes and confirms a change over the real process', async () => {
+    const dbPath = join(dir, 'seeded.db');
+    const client = new Client({ name: 'stdio-test', version: '0.0.0' });
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: ENTRY,
+      env: childEnv(dbPath, { FLEET_SCOPES: 'fleet:read fleet:write alerts:ack' }),
+      stderr: 'pipe',
+    });
+    try {
+      await client.connect(transport);
+      expect((await client.listTools()).tools).toHaveLength(9);
+      expect(client.getInstructions()).toContain('confirmation_token');
+
+      const alerts = await client.callTool({
+        name: 'list_temperature_alerts',
+        arguments: { open_only: true },
+      });
+      const [alert] = (alerts.structuredContent as { alerts: { id: string }[] }).alerts;
+      const args = { alert_id: alert?.id, note: 'Checked over stdio.' };
+
+      const proposal = await client.callTool({ name: 'acknowledge_alert', arguments: args });
+      const proposed = proposal.structuredContent as { status: string; confirmation_token: string };
+      expect(proposed.status).toBe('confirmation_required');
+
+      const executed = await client.callTool({
+        name: 'acknowledge_alert',
+        arguments: { ...args, confirmation_token: proposed.confirmation_token },
+      });
+      expect(executed.structuredContent).toMatchObject({
+        status: 'executed',
+        acknowledged_by: 'stdio',
+      });
+    } finally {
+      await client.close();
+    }
+
+    const audit = new SqliteAuditLog(openDatabase(dbPath)).tail(3);
+    expect(audit.map((entry) => `${entry.tool}:${entry.outcome}`)).toEqual([
+      'list_temperature_alerts:ok',
+      'acknowledge_alert:confirmation_required',
+      'acknowledge_alert:ok',
+    ]);
+  }, 20_000);
+
   it('refuses to start with scopes it does not know', async () => {
     const client = new Client({ name: 'stdio-test', version: '0.0.0' });
     const transport = new StdioClientTransport({

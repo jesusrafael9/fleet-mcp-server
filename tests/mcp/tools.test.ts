@@ -49,6 +49,37 @@ describe('tool catalogue', () => {
       expect(tool.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false });
     }
   });
+
+  it('publishes each tool in the exact shape MCP clients expect', async () => {
+    // The listing is served by our own handler: this pins what goes on the wire.
+    const { client } = await connect();
+    const { tools } = await client.listTools();
+    expect(tools.find((t) => t.name === 'get_truck_status')).toEqual({
+      name: 'get_truck_status',
+      title: 'Get truck status',
+      description: expect.stringContaining('Current state of one truck') as string,
+      inputSchema: {
+        $schema: 'http://json-schema.org/draft-07/schema#',
+        type: 'object',
+        properties: {
+          truck_id: { type: 'string', pattern: '^T-\\d{2}$', description: 'Truck id, e.g. "T-04"' },
+        },
+        required: ['truck_id'],
+        additionalProperties: false,
+      },
+      outputSchema: expect.objectContaining({
+        type: 'object',
+        additionalProperties: false,
+      }) as object,
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      execution: { taskSupport: 'forbidden' },
+    });
+  });
 });
 
 describe('every tool', () => {

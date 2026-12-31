@@ -4,6 +4,7 @@ import type { ToolContext } from '../../src/mcp/context.js';
 import { principalOf, type Scope, STDIO_ACTOR } from '../../src/security/scopes.js';
 import { FixedClock } from '../../src/simulator/clock.js';
 import { SqliteAuditLog } from '../../src/store/audit-log.js';
+import { SqliteConfirmationStore } from '../../src/store/confirmation-store.js';
 import { openDatabase } from '../../src/store/database.js';
 import { WorldRepository } from './world-repository.js';
 
@@ -24,16 +25,21 @@ export interface TestContextOptions {
 
 /**
  * Context over an in-memory world and clocks frozen at `now` (simulated) and
- * `WALL_CLOCK_START` (real). The audit log is the real SQLite one, in memory.
+ * `WALL_CLOCK_START` (real). The audit log and the confirmation store are
+ * the real SQLite ones, in memory.
  */
 export function testContext(options: TestContextOptions): ToolContext {
   const epochMs = Date.parse(options.world.epoch);
+  const db = openDatabase(':memory:');
   return {
     principal: principalOf(options.actor ?? STDIO_ACTOR, options.scopes ?? ['fleet:read']),
     repo: options.repo ?? new WorldRepository(options.world),
     clock: new FixedClock(options.now),
     wallClock: new FixedClock(WALL_CLOCK_START),
-    audit: new SqliteAuditLog(openDatabase(':memory:')),
+    audit: new SqliteAuditLog(db),
+    confirmations: new SqliteConfirmationStore(db),
+    // The in-memory world cannot roll back; tests of writes use the SQLite wiring instead.
+    transaction: (work) => work(),
     window: {
       firstDate: new Date(epochMs).toISOString().slice(0, 10),
       lastDate: new Date(epochMs + (options.world.days - 1) * DAY_MS).toISOString().slice(0, 10),
