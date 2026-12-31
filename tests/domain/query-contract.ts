@@ -249,7 +249,13 @@ export function describeQueryContract(
         const acknowledged = {
           ...world,
           alerts: world.alerts.map((a) =>
-            a.id === longAlert.id ? { ...a, acknowledged: true } : a,
+            a.id === longAlert.id
+              ? {
+                  ...a,
+                  acknowledged: true,
+                  acknowledgement: { at: a.startedAt, by: 'stdio', note: 'checked' },
+                }
+              : a,
           ),
         };
         const alerts = listTemperatureAlerts(makeRepository(acknowledged), afterWindow, {

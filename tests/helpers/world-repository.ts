@@ -1,5 +1,6 @@
 import type { AlertFilter, FleetRepository, RouteFilter } from '../../src/domain/repository.js';
 import type {
+  AlertAcknowledgement,
   Delivery,
   Depot,
   Driver,
@@ -71,5 +72,34 @@ export class WorldRepository implements FleetRepository {
         (filter.since === undefined || a.startedAt >= filter.since) &&
         (filter.openOnly !== true || !a.acknowledged),
     );
+  }
+
+  getRoute(id: string): Route | undefined {
+    return this.#world.routes.find((r) => r.id === id);
+  }
+
+  getDelivery(id: string): Delivery | undefined {
+    return this.#world.deliveries.find((d) => d.id === id);
+  }
+
+  getAlert(id: string): TemperatureAlert | undefined {
+    return this.#world.alerts.find((a) => a.id === id);
+  }
+
+  assignRoute(routeId: string, truckId: string, driverId: string): void {
+    Object.assign(this.#existing(this.getRoute(routeId)), { truckId, driverId });
+  }
+
+  rescheduleDelivery(deliveryId: string, windowStart: string, windowEnd: string): void {
+    Object.assign(this.#existing(this.getDelivery(deliveryId)), { windowStart, windowEnd });
+  }
+
+  acknowledgeAlert(alertId: string, acknowledgement: AlertAcknowledgement): void {
+    Object.assign(this.#existing(this.getAlert(alertId)), { acknowledged: true, acknowledgement });
+  }
+
+  #existing<T>(entity: T | undefined): T {
+    if (!entity) throw new Error('the write did not change exactly one row');
+    return entity;
   }
 }
