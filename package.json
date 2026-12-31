@@ -20,7 +20,8 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
     "audit:tail": "tsx src/store/audit-tail.ts",
-    "token": "tsx src/store/token-cli.ts"
+    "token": "tsx src/store/token-cli.ts",
+    "demo": "tsx scripts/demo-client.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
