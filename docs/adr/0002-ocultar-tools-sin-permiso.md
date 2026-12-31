@@ -45,6 +45,6 @@ Para poder cumplir el punto 2 y auditar también las llamadas que no llegan a ni
 **En contra / a vigilar**
 
 - **Depurar permisos es menos evidente**: "no veo el _tool_" y "el _tool_ no existe" se parecen desde el cliente. Mitigación: el arranque escribe los _scopes_ en `stderr` y la auditoría registra cada `denied`.
-- Los _scopes_ son fijos durante la conexión; nunca se emite `tools/list_changed`. Por HTTP (H5) no será un problema: cada petición se autenticará y construirá su propio servidor, así que revocar un token surtirá efecto en la siguiente petición.
+- Los _scopes_ son fijos durante la conexión; nunca se emite `tools/list_changed`. Por HTTP no es un problema: el transporte es sin estado, cada petición se autentica y construye su propio servidor, así que revocar un token surte efecto en la siguiente petición.
 - Los _handlers_ propios de `tools/list` y `tools/call` son código que hay que revisar al actualizar el SDK (formato del listado, conversión de Zod a JSON Schema). Hay tests que fijan el catálogo publicado.
 - El README documenta los nueve _tools_: ocultar no es secreto, es reducir superficie por cliente.
