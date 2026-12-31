@@ -11,7 +11,7 @@
   },
   "scripts": {
     "dev:stdio": "tsx src/transports/stdio.ts",
-    "dev:http": "node -e \"console.error('dev:http is not available yet (milestone H5)'); process.exit(1)\"",
+    "dev:http": "tsx src/transports/http.ts",
     "seed": "tsx src/store/seed.ts",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -19,7 +19,8 @@
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
-    "audit:tail": "tsx src/store/audit-tail.ts"
+    "audit:tail": "tsx src/store/audit-tail.ts",
+    "token": "tsx src/store/token-cli.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",

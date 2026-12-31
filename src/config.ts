@@ -8,6 +8,17 @@ export interface Config {
   dbPath: string;
   /** What a stdio client may do. HTTP clients get their scopes from their token instead. */
   scopes: Scope[];
+  http: HttpConfig;
+}
+
+export interface HttpConfig {
+  /** Interface to listen on. Loopback unless told otherwise. */
+  host: string;
+  port: number;
+  /** Requests each API token may make per minute. */
+  rateLimitPerMinute: number;
+  /** Browser origins allowed to call the server; none by default. */
+  allowedOrigins: string[];
 }
 
 /** Raised for invalid configuration. The message names the variable, never its value. */
@@ -34,6 +45,25 @@ const areScopes = (value: string): boolean => {
   }
 };
 
+const isOriginList = (value: string): boolean =>
+  value.split(',').every((origin) => {
+    try {
+      return new URL(origin.trim()).origin === origin.trim() && /^https?:/.test(origin.trim());
+    } catch {
+      return false;
+    }
+  });
+
+const integer = (min: number, max: number, fallback: number) =>
+  z.preprocess(
+    blankAsUnset,
+    z
+      .string()
+      .regex(/^\d{1,6}$/)
+      .refine((value) => Number(value) >= min && Number(value) <= max)
+      .default(String(fallback)),
+  );
+
 const schema = z.object({
   FLEET_SEED: z.preprocess(
     blankAsUnset,
@@ -55,6 +85,19 @@ const schema = z.object({
     blankAsUnset,
     z.string().max(200).refine(areScopes).default(DEFAULT_STDIO_SCOPES.join(' ')),
   ),
+  FLEET_HTTP_HOST: z.preprocess(
+    blankAsUnset,
+    z
+      .string()
+      .regex(/^[A-Za-z0-9.:_-]{1,255}$/)
+      .default('127.0.0.1'),
+  ),
+  FLEET_HTTP_PORT: integer(0, 65_535, 3400),
+  FLEET_RATE_LIMIT_PER_MINUTE: integer(1, 100_000, 120),
+  FLEET_HTTP_ALLOWED_ORIGINS: z.preprocess(
+    blankAsUnset,
+    z.string().max(2000).refine(isOriginList).optional(),
+  ),
 });
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
@@ -68,5 +111,14 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     epoch: new Date(`${parsed.data.FLEET_EPOCH}T00:00:00.000Z`),
     dbPath: parsed.data.FLEET_DB_PATH,
     scopes: parseScopes(parsed.data.FLEET_SCOPES),
+    http: {
+      host: parsed.data.FLEET_HTTP_HOST,
+      port: Number(parsed.data.FLEET_HTTP_PORT),
+      rateLimitPerMinute: Number(parsed.data.FLEET_RATE_LIMIT_PER_MINUTE),
+      allowedOrigins: (parsed.data.FLEET_HTTP_ALLOWED_ORIGINS ?? '')
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter((origin) => origin !== ''),
+    },
   };
 }

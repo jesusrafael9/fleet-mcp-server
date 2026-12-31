@@ -1,8 +1,10 @@
 import type { Database } from 'better-sqlite3';
 import { toIsoDate } from './domain/dates.js';
 import type { ToolContext } from './mcp/context.js';
+import type { ApiTokenStore } from './security/api-tokens.js';
 import type { Principal } from './security/scopes.js';
 import { type Clock, SimulatedClock } from './simulator/clock.js';
+import { SqliteApiTokenStore } from './store/api-token-store.js';
 import { SqliteAuditLog } from './store/audit-log.js';
 import { SqliteConfirmationStore } from './store/confirmation-store.js';
 import { readSeedInfo, type SeedInfo } from './store/seed-info.js';
@@ -32,6 +34,8 @@ export interface AppOptions {
 
 export interface App {
   seedInfo: SeedInfo;
+  /** API tokens of the HTTP transport. */
+  tokens: ApiTokenStore;
   /** Simulated time, shared by every client of this process. */
   clock: Clock;
   /** The context of one client: shared storage and clocks, its own identity and scopes. */
@@ -62,6 +66,7 @@ export function buildApp(options: AppOptions): App {
   };
   return {
     seedInfo,
+    tokens: new SqliteApiTokenStore(options.db),
     clock: shared.clock,
     contextFor: (principal) => ({ ...shared, principal }),
   };
